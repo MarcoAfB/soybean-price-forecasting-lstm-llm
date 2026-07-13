@@ -65,7 +65,7 @@ The Pure LSTM achieved a cumulative return of 28.53%, but its excess return was
 not statistically significant (p ≈ 0.141). The probabilistic hybrid model also
 recorded an approximate Sharpe ratio of 1.74 and a maximum drawdown of -11.68%.
 
-![Cumulative returns during the hold-out test period](assets/cumulative_returns.png)
+![Cumulative returns during the hold-out test period](assets/cumulativeReturns.png)
 
 *Figure: Cumulative returns during the hold-out test period from August 2023
 to July 2025. Returns exclude transaction costs and should not be interpreted
