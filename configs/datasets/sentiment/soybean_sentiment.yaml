@@ -1,0 +1,30 @@
+{
+  "name": "soybean_sentiment_dataset",
+  "description": "Build the labeled article partitions consumed by both sentiment models.",
+  "encoding": "utf-8",
+  "input": {
+    "path": "data/raw/sentiment/money_times_labeled_news.csv",
+    "title_column": "titulo",
+    "text_column": "texto",
+    "label_column": "sentimento",
+    "expected_rows": 1000,
+    "allowed_labels": [-1, 0, 1]
+  },
+  "split": {
+    "random_seed": 42,
+    "temporary_fraction": 0.3,
+    "test_fraction_of_temporary": 0.5
+  },
+  "outputs": {
+    "tanh": {
+      "train": "data/processed/sentiment/splits/tanh_train.csv",
+      "validation": "data/processed/sentiment/splits/tanh_validation.csv",
+      "test": "data/processed/sentiment/splits/tanh_test.csv"
+    },
+    "probability": {
+      "train": "data/processed/sentiment/splits/probability_train.csv",
+      "validation": "data/processed/sentiment/splits/probability_validation.csv",
+      "test": "data/processed/sentiment/splits/probability_test.csv"
+    }
+  }
+}

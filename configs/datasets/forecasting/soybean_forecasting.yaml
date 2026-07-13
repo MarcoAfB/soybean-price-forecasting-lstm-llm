@@ -1,0 +1,13 @@
+profiles:
+  - name: "lstm_baseline"
+    config_path: "configs/lstm/lstm_baseline.yaml"
+    enabled: true
+  - name: "lstm_llm_tanh"
+    config_path: "configs/lstm/lstm_llm_tanh.yaml"
+    enabled: true
+  - name: "lstm_llm_prob"
+    config_path: "configs/lstm/lstm_llm_prob.yaml"
+    enabled: true
+
+output:
+  directory: "data/processed/forecasting"

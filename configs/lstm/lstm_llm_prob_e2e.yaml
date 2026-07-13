@@ -1,0 +1,65 @@
+model:
+  name: "lstm_llm_prob_e2e"
+  type: "end_to_end"
+  sentiment_type: "probabilistic"
+
+  lstm:
+    input_size: 4
+    hidden_layer_sizes: [1024]
+    num_layers_per_block: 1
+    dropout_rate: 0.392
+    bidirectional: true
+
+  llm:
+    # Loaded from checkpoint — these are defaults overridden by checkpoint
+    max_token_length: 512
+    unfreeze_last_layers: 2
+    gradient_checkpointing: true
+
+training:
+  optimizer: "RMSprop"
+  learning_rate: 1.07e-03
+  weight_decay: 3.06e-05
+  use_warmup: false
+  warmup_type: "linear"
+  warmup_ratio: 0.1
+  use_scheduler: false
+  scheduler_name: null
+  scheduler_params: {}
+  batch_size: 4
+  num_epochs: 100
+  patience: 10
+  gradient_clip_norm: 1.0
+  news_batch_size: 3
+  max_news_per_day: 20
+
+data:
+  window_size: 5
+  test_size: 490
+  validation_size: 490
+  price_data_path: "data/processed/prices/prices.csv"
+  news_data_path: "data/processed/news/cleaned_news.csv"
+  price_date_column: "data"
+  price_value_column: "preco"
+  date_format: "%Y-%m-%d"
+  news_date_column: "Data"
+  title_column: "Titulo"
+  content_column: "Conteudo"
+  news_date_format: "%d/%m/%Y"
+
+checkpoints:
+  llm_checkpoint_path: "outputs/llm_probabilidade/complete_checkpoint.pth"
+  lstm_checkpoint_path: "outputs/lstm_llm_prob/checkpoint_completo.pth"
+
+seed: 42
+
+output:
+  directory: "outputs/lstm_llm_prob_e2e"
+  checkpoint_filename: "checkpoint_completo.pth"
+  best_validation_checkpoint: "checkpoint_melhor_validacao.pth"
+  results_filename: "resultados_finais.json"
+  plot_filename: "resultados_treinamento.png"
+
+device:
+  cudnn_deterministic: false
+  cudnn_benchmark: true

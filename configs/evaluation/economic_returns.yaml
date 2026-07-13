@@ -1,0 +1,62 @@
+data:
+  price_data_path: "data/processed/prices/prices.csv"
+  test_size: 490
+  price_value_column: "preco"
+  variation_column: "var"
+
+bootstrap:
+  num_bootstrap: 10000
+  block_lengths: [10]
+  seed: 42
+
+models:
+  LSTM_LLM_Probabilidade:
+    checkpoint_dir: "outputs/lstm_llm_prob"
+    checkpoint_filename: "checkpoint_completo.pth"
+    prediction_key: "predicoes"
+    prediction_column: "LSTM_LLM_PROB"
+    signal_column: "LSTM_LLM_PROB_c"
+    result_name: "LSTM_LLM_PROB"
+  LSTM:
+    checkpoint_dir: "outputs/lstm_baseline"
+    checkpoint_filename: "checkpoint_completo.pth"
+    prediction_key: "predicoes"
+    prediction_column: "LSTM"
+    signal_column: "LSTM_c"
+    result_name: "LSTM"
+  LSTM_LLM_Tanh:
+    checkpoint_dir: "outputs/lstm_llm_tanh"
+    checkpoint_filename: "checkpoint_completo.pth"
+    prediction_key: "predicoes"
+    prediction_column: "LSTM_LLM_Tanh"
+    signal_column: "LSTM_LLM_Tanh_c"
+    result_name: "LSTM_LLM_Tanh"
+  LSTM_LLM_Tanh_ETE:
+    checkpoint_dir: "outputs/lstm_llm_tanh_e2e"
+    checkpoint_filename: "checkpoint_completo.pth"
+    prediction_key: "predicoes"
+    prediction_column: "LSTM_LLM_Tanh_ETE"
+    signal_column: "LSTM_LLM_Tanh_ETE_c"
+    result_name: "LSTM_LLM_Tanh_ETE"
+  LSTM_LLM_Probabilidade_ETE:
+    checkpoint_dir: "outputs/lstm_llm_prob_e2e"
+    checkpoint_filename: "checkpoint_completo.pth"
+    prediction_key: "predicoes"
+    prediction_column: "LSTM_LLM_Probabilidade_ETE"
+    signal_column: "LSTM_LLM_Probabilidade_ETE_c"
+    result_name: "LSTM+LLM_Probabilidade_ETE"
+
+naive_signal:
+  signal_column: "ingenuo_c"
+  result_name: "ingenuo"
+
+signal_order:
+  - "LSTM_LLM_PROB"
+  - "LSTM"
+  - "ingenuo"
+  - "LSTM_LLM_Tanh"
+  - "LSTM_LLM_Tanh_ETE"
+  - "LSTM+LLM_Probabilidade_ETE"
+
+output:
+  directory: "outputs/evaluation/economic"

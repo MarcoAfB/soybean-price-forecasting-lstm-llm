@@ -1,0 +1,35 @@
+encoding: "utf-8"
+seed: 42
+
+runtime:
+  device: "auto"
+  verbose: true
+
+training:
+  num_epochs: 100
+  patience: 10
+  max_length: 512
+  gradient_clip_norm: 1.0
+  write_plots: true
+
+profiles:
+  tanh:
+    output_directory: "outputs/llm_tanh"
+    parameter_path: "outputs/optimization/llm/optimization_results_pt.json"
+    parameter_keys: ["best_parameters", "melhores_parametros", "melhoresParametros"]
+    data:
+      train: "data/processed/sentiment/splits/tanh_train.csv"
+      validation: "data/processed/sentiment/splits/tanh_validation.csv"
+      test: "data/processed/sentiment/splits/tanh_test.csv"
+      text_column: "texto"
+      label_column: "sentimento"
+  probability:
+    output_directory: "outputs/llm_probabilidade"
+    parameter_path: "outputs/optimization/llm/llm_probabilidade_optimization_results.json"
+    parameter_keys: ["bestParameters", "melhoresParametros"]
+    data:
+      train: "data/processed/sentiment/splits/probability_train.csv"
+      validation: "data/processed/sentiment/splits/probability_validation.csv"
+      test: "data/processed/sentiment/splits/probability_test.csv"
+      text_column: "texto"
+      label_column: "sentimento"

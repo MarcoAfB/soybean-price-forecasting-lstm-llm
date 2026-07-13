@@ -1,0 +1,58 @@
+study:
+  name: "lstm_bayesian_optimization"
+  direction: "minimize"  # minimize validation MSE loss
+
+sampler:
+  type: "TPESampler"
+  seed: 42
+
+pruner:
+  type: "MedianPruner"
+  n_startup_trials: 5
+  n_warmup_steps: 5
+  interval_steps: 1
+
+optimization:
+  total_trials: 500
+  timeout: null  # no timeout
+  gc_after_trial: true
+
+training:
+  num_epochs: 20      # reduced for optimization
+  patience: 3         # reduced for optimization
+  gradient_clip_norm: 1.0
+
+data:
+  test_size: 490
+  validation_size: 490
+  price_data_path: "data/processed/prices/prices.csv"
+  price_date_column: "data"
+  price_value_column: "preco"
+  date_format: "%Y-%m-%d"
+
+profiles:
+  price:
+    study_name: "lstm_bayesian_optimization"
+    output_directory: "outputs/optimization/lstm"
+  tanh:
+    study_name: "lstm_llm_tanh_bayesian_optimization"
+    output_directory: "outputs/optimization/lstm"
+    sentiment:
+      sentiments_csv_path: "data/processed/sentiment/tanh_sentiments.csv"
+      sentiment_column: "sentimento"
+      neutral_value: 0.0
+  probability:
+    study_name: "lstm_llm_probability_bayesian_optimization"
+    output_directory: "outputs/optimization/lstm"
+    sentiment:
+      sentiments_csv_path: "data/processed/sentiment/probability_sentiments.csv"
+
+seed: 42
+
+output:
+  directory: "outputs/optimization/lstm"
+  results_filename: "lstm_optimization_results.json"
+
+device:
+  cudnn_deterministic: false
+  cudnn_benchmark: true

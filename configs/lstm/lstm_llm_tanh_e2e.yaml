@@ -1,0 +1,66 @@
+model:
+  name: "lstm_llm_tanh_e2e"
+  type: "end_to_end"
+  sentiment_type: "tanh"
+
+  lstm:
+    input_size: 2
+    hidden_layer_sizes: [512]
+    num_layers_per_block: 1
+    dropout_rate: 0.368
+    bidirectional: true
+
+  llm:
+    max_token_length: 512
+    unfreeze_last_layers: 2
+    gradient_checkpointing: true
+
+training:
+  optimizer: "RMSprop"
+  learning_rate: 5.81e-04
+  weight_decay: 2.19e-04
+  use_warmup: true
+  warmup_type: "linear"
+  warmup_ratio: 0.04
+  use_scheduler: true
+  scheduler_name: "StepLR"
+  scheduler_params:
+    step_size: 5
+    gamma: 0.5
+  batch_size: 4
+  num_epochs: 100
+  patience: 10
+  gradient_clip_norm: 1.0
+  news_batch_size: 3
+  max_news_per_day: 20
+
+data:
+  window_size: 5
+  test_size: 490
+  validation_size: 490
+  price_data_path: "data/processed/prices/prices.csv"
+  news_data_path: "data/processed/news/cleaned_news.csv"
+  price_date_column: "data"
+  price_value_column: "preco"
+  date_format: "%Y-%m-%d"
+  news_date_column: "Data"
+  title_column: "Titulo"
+  content_column: "Conteudo"
+  news_date_format: "%d/%m/%Y"
+
+checkpoints:
+  llm_checkpoint_path: "outputs/llm_tanh/checkpoint_completo.pth"
+  lstm_checkpoint_path: "outputs/lstm_llm_tanh/checkpoint_completo.pth"
+
+seed: 42
+
+output:
+  directory: "outputs/lstm_llm_tanh_e2e"
+  checkpoint_filename: "checkpoint_completo.pth"
+  best_validation_checkpoint: "checkpoint_melhor_validacao.pth"
+  results_filename: "resultados_finais.json"
+  plot_filename: "resultados_treinamento.png"
+
+device:
+  cudnn_deterministic: false
+  cudnn_benchmark: true

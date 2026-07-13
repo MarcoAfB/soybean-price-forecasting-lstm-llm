@@ -1,0 +1,46 @@
+mcs:
+  alpha: 0.10
+  replications: 1000
+  block_size: 1
+  method: "max"
+  bootstrap: "stationary"
+
+  filters:
+    high_volatility:
+      enabled: true
+      threshold_percent: 0.85
+    worst_model_days:
+      enabled: true
+      model_name: "LSTM_LLM_Probabilidade"
+      sorted_position: 228
+
+bootstrap:
+  num_bootstrap: 10000
+  block_length: 10
+  seed: 42
+
+models:
+  LSTM:
+    checkpoint_dir: "outputs/lstm_baseline"
+    prediction_key: "predicoes"
+  LSTM_LLM_Tanh:
+    checkpoint_dir: "outputs/lstm_llm_tanh"
+    prediction_key: "predicoes"
+  LSTM_LLM_Probabilidade:
+    checkpoint_dir: "outputs/lstm_llm_prob"
+    prediction_key: "predicoes"
+  LSTM_LLM_Tanh_ETE:
+    checkpoint_dir: "outputs/lstm_llm_tanh_e2e"
+    prediction_key: "predicoes"
+  LSTM_LLM_Probabilidade_ETE:
+    checkpoint_dir: "outputs/lstm_llm_prob_e2e"
+    prediction_key: "predicoes"
+
+data:
+  price_data_path: "data/processed/prices/prices.csv"
+  test_size: 490
+  price_date_column: "data"
+  price_value_column: "preco"
+
+output:
+  directory: "outputs/evaluation/statistical"

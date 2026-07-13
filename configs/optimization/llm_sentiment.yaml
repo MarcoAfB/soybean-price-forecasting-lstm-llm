@@ -1,0 +1,50 @@
+study:
+  direction: "minimize"
+
+sampler:
+  type: "TPESampler"
+  seed: 42
+
+pruner:
+  type: "MedianPruner"
+  n_startup_trials: 5
+  n_warmup_steps: 5
+  interval_steps: 1
+
+optimization:
+  total_trials: 300
+  timeout: null
+  gc_after_trial: false
+
+training:
+  max_length: 512
+  gradient_clip_norm: 1.0
+  pretokenize: true
+  clear_cuda_cache: false
+  gradient_checkpointing: false
+
+profiles:
+  tanh:
+    study_name: "advanced_sentiment_optimization_v3_asha_pt"
+    output_directory: "outputs/optimization/llm"
+    data:
+      train: "data/processed/sentiment/splits/tanh_train.csv"
+      validation: "data/processed/sentiment/splits/tanh_validation.csv"
+      test: "data/processed/sentiment/splits/tanh_test.csv"
+      text_column: "texto"
+      label_column: "sentimento"
+  probability:
+    study_name: "llm_probabilidade_bayesian_optimization_asha"
+    output_directory: "outputs/optimization/llm"
+    data:
+      train: "data/processed/sentiment/splits/probability_train.csv"
+      validation: "data/processed/sentiment/splits/probability_validation.csv"
+      test: "data/processed/sentiment/splits/probability_test.csv"
+      text_column: "texto"
+      label_column: "sentimento"
+
+seed: 42
+
+output:
+  directory: "outputs/optimization/llm"
+  include_visualizations: true

@@ -1,0 +1,27 @@
+{
+  "name": "soybean_news",
+  "description": "Clean and combine the soybean news CSVs without changing article text or source ordering.",
+  "encoding": "utf-8",
+  "ordering": "date_string",
+  "sources": [
+    {
+      "name": "noticias_agricolas",
+      "input_path": "data/raw/news/noticias_agricolas_news.csv",
+      "cleaned_output_path": "data/processed/news/noticias_agricolas_cleaned_news.csv"
+    },
+    {
+      "name": "canal_rural",
+      "input_path": "data/raw/news/canal_rural_news.csv",
+      "cleaned_output_path": "data/processed/news/canal_rural_cleaned_news.csv"
+    },
+    {
+      "name": "globo_rural",
+      "input_path": "data/raw/news/globo_rural_news.csv",
+      "cleaned_output_path": "data/processed/news/globo_rural_cleaned_news.csv"
+    }
+  ],
+  "combined_output": {
+    "path": "data/processed/news/cleaned_news.csv",
+    "write_index": true
+  }
+}

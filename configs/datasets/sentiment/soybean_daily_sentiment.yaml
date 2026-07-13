@@ -1,0 +1,37 @@
+encoding: "utf-8"
+
+input:
+  price_data_path: "data/processed/prices/prices.csv"
+  news_data_path: "data/processed/news/cleaned_news.csv"
+  price_date_column: "data"
+  price_date_format: "%Y-%m-%d"
+  news_date_column: "Data"
+  news_date_format: "%d/%m/%Y"
+  title_column: "Titulo"
+  content_column: "Conteudo"
+
+split:
+  validation_size: 490
+  test_size: 490
+
+runtime:
+  device: "auto"
+  batch_size: 8
+  max_items_per_day: 20
+  max_length: 512
+
+outputs:
+  tanh:
+    output_path: "data/processed/sentiment/tanh_sentiments.csv"
+    aligned_news_path: "data/processed/sentiment/tanh_news_alignment.csv"
+    summary_path: "data/processed/sentiment/resumoSentimentosTanh.json"
+    checkpoint_path: "outputs/llm_tanh/checkpoint_completo.pth"
+    sentiment_column: "sentimento"
+    neutral_value: 0.0
+  probability:
+    output_path: "data/processed/sentiment/probability_sentiments.csv"
+    aligned_news_path: "data/processed/sentiment/probability_news_alignment.csv"
+    summary_path: "data/processed/sentiment/resumoSentimentosProbabilidade.json"
+    checkpoint_path: "outputs/llm_probabilidade/complete_checkpoint.pth"
+    probability_columns: ["prob_neg", "prob_neu", "prob_pos"]
+    neutral_probabilities: [0.33, 0.34, 0.33]

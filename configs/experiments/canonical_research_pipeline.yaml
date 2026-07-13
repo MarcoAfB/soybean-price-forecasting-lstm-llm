@@ -1,0 +1,791 @@
+{
+  "name": "canonical_research_pipeline",
+  "description": "Canonical soybean price forecasting research workflow with configurable execution stages.",
+  "random_seed": 42,
+  "metadata": {
+    "paper_reproduction": true,
+    "default_mode": "dry_run",
+    "notes": "Set command.enabled=true and pass --execute only after paths and artifacts are verified."
+  },
+  "paths": {
+    "data_raw": "data/raw",
+    "data_interim": "data/interim",
+    "data_processed": "data/processed",
+    "outputs": "outputs"
+  },
+  "stages": [
+    {
+      "order": 1,
+      "id": "time_series_processing",
+      "name": "Time Series Processing",
+      "run_after": [],
+      "artifact_dependencies": [],
+      "tasks": [
+        "load raw time series",
+        "validate chronology",
+        "detect missing dates",
+        "detect duplicate records",
+        "detect invalid values",
+        "perform data corrections",
+        "generate processed time series dataset"
+      ],
+      "expected_outputs": [
+        "data/processed/prices/prices.csv",
+        "data/processed/prices/correlacao_precos.json"
+      ],
+      "commands": [
+        {
+          "name": "process soybean prices",
+          "required_inputs": [
+            "data/raw/brazil_soybean_prices.csv",
+            "data/raw/external_soybean_prices.csv",
+            "data/raw/market_calendar.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_price_pipeline",
+            "--config",
+            "configs/datasets/prices/soybean_prices.yaml"
+          ],
+          "enabled": true
+        },
+        {
+          "name": "calculate soybean price correlation",
+          "required_inputs": [
+            "data/raw/brazil_soybean_prices.csv",
+            "data/raw/external_soybean_prices.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_price_correlation",
+            "--config",
+            "configs/datasets/prices/soybean_prices.yaml"
+          ],
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "id": "news_collection",
+      "name": "News Collection",
+      "run_after": [
+        "time_series_processing"
+      ],
+      "artifact_dependencies": [],
+      "tasks": [
+        "execute all news scraping scripts",
+        "collect article metadata",
+        "collect article content",
+        "store raw news corpus"
+      ],
+      "expected_outputs": [
+        "data/raw/news/noticias_agricolas_news.csv",
+        "data/raw/news/canal_rural_news.csv",
+        "data/raw/news/globo_rural_news.csv",
+        "data/raw/news/resumoColetaNoticias.json"
+      ],
+      "commands": [
+        {
+          "name": "prepare soybean news corpus",
+          "required_inputs": [],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_news_collection",
+            "--config",
+            "configs/datasets/news/soybean_news_collection.yaml"
+          ],
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "id": "news_processing",
+      "name": "News Processing",
+      "run_after": [
+        "news_collection"
+      ],
+      "artifact_dependencies": [
+        "news_collection"
+      ],
+      "tasks": [
+        "remove records with null news fields",
+        "preserve article text",
+        "remove duplicate titles keeping the first occurrence",
+        "combine sources with deterministic date-string ordering",
+        "generate processed news dataset"
+      ],
+      "expected_outputs": [
+        "data/processed/news/noticias_agricolas_cleaned_news.csv",
+        "data/processed/news/canal_rural_cleaned_news.csv",
+        "data/processed/news/globo_rural_cleaned_news.csv",
+        "data/processed/news/cleaned_news.csv"
+      ],
+      "commands": [
+        {
+          "name": "process news corpus",
+          "required_inputs": [
+            "data/raw/news/noticias_agricolas_news.csv",
+            "data/raw/news/canal_rural_news.csv",
+            "data/raw/news/globo_rural_news.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_news_pipeline",
+            "--config",
+            "configs/datasets/news/soybean_news.yaml"
+          ],
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "id": "llm_optimization",
+      "name": "LLM Optimization",
+      "run_after": [
+        "news_processing"
+      ],
+      "artifact_dependencies": [
+        "news_processing"
+      ],
+      "tasks": [
+        "create sentiment datasets",
+        "execute Optuna optimization",
+        "fine-tune LLM models",
+        "select best configurations",
+        "save checkpoints and studies"
+      ],
+      "expected_outputs": [
+        "data/processed/sentiment/splits/tanh_train.csv",
+        "data/processed/sentiment/splits/tanh_validation.csv",
+        "data/processed/sentiment/splits/tanh_test.csv",
+        "data/processed/sentiment/splits/probability_train.csv",
+        "data/processed/sentiment/splits/probability_validation.csv",
+        "data/processed/sentiment/splits/probability_test.csv",
+        "outputs/optimization/llm/optimization_results_pt.json",
+        "outputs/optimization/llm/optuna_study_pt.pkl",
+        "outputs/optimization/llm/all_trials_pt.csv",
+        "outputs/optimization/llm/manifesto_otimizacao_tanh.json",
+        "outputs/optimization/llm/llm_probabilidade_optimization_results.json",
+        "outputs/optimization/llm/llm_probabilidade_optuna_study.pkl",
+        "outputs/optimization/llm/llm_probabilidade_all_trials.csv",
+        "outputs/optimization/llm/manifesto_otimizacao_probabilidade.json",
+        "outputs/llm_tanh/modelo_bert_final.pth",
+        "outputs/llm_tanh/checkpoint_completo.pth",
+        "outputs/llm_tanh/resultados_finais.json",
+        "outputs/llm_tanh/manifesto_treinamento_tanh.json",
+        "outputs/llm_probabilidade/modelo_llm_probabilidade_final.pth",
+        "outputs/llm_probabilidade/complete_checkpoint.pth",
+        "outputs/llm_probabilidade/final_results.json",
+        "outputs/llm_probabilidade/manifesto_treinamento_probabilidade.json"
+      ],
+      "commands": [
+        {
+          "name": "build sentiment datasets",
+          "required_inputs": [
+            "data/raw/sentiment/money_times_labeled_news.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_sentiment_dataset",
+            "--config",
+            "configs/datasets/sentiment/soybean_sentiment.yaml"
+          ],
+          "enabled": true
+        },
+        {
+          "name": "optimize scalar sentiment model",
+          "required_inputs": [
+            "data/processed/sentiment/splits/tanh_train.csv",
+            "data/processed/sentiment/splits/tanh_validation.csv",
+            "data/processed/sentiment/splits/tanh_test.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_llm_optimization",
+            "--config",
+            "configs/optimization/llm_sentiment.yaml",
+            "--profile",
+            "tanh"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "optimize probabilistic sentiment model",
+          "required_inputs": [
+            "data/processed/sentiment/splits/probability_train.csv",
+            "data/processed/sentiment/splits/probability_validation.csv",
+            "data/processed/sentiment/splits/probability_test.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_llm_optimization",
+            "--config",
+            "configs/optimization/llm_sentiment.yaml",
+            "--profile",
+            "probability"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "train scalar sentiment model",
+          "required_inputs": [
+            "data/processed/sentiment/splits/tanh_train.csv",
+            "data/processed/sentiment/splits/tanh_validation.csv",
+            "data/processed/sentiment/splits/tanh_test.csv",
+            "outputs/optimization/llm/optimization_results_pt.json"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_sentiment_training",
+            "--config",
+            "configs/llm/sentiment_training.yaml",
+            "--profile",
+            "tanh"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "train probabilistic sentiment model",
+          "required_inputs": [
+            "data/processed/sentiment/splits/probability_train.csv",
+            "data/processed/sentiment/splits/probability_validation.csv",
+            "data/processed/sentiment/splits/probability_test.csv",
+            "outputs/optimization/llm/llm_probabilidade_optimization_results.json"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_sentiment_training",
+            "--config",
+            "configs/llm/sentiment_training.yaml",
+            "--profile",
+            "probability"
+          ],
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "id": "sentiment_inference",
+      "name": "Sentiment Inference",
+      "run_after": [
+        "llm_optimization"
+      ],
+      "artifact_dependencies": [
+        "news_processing",
+        "llm_optimization"
+      ],
+      "tasks": [
+        "run optimized LLMs on the news corpus",
+        "generate scalar sentiment outputs",
+        "generate probabilistic sentiment outputs",
+        "aggregate daily sentiment features"
+      ],
+      "expected_outputs": [
+        "data/processed/sentiment/tanh_sentiments.csv",
+        "data/processed/sentiment/probability_sentiments.csv",
+        "data/processed/sentiment/tanh_news_alignment.csv",
+        "data/processed/sentiment/probability_news_alignment.csv",
+        "data/processed/sentiment/resumoSentimentosTanh.json",
+        "data/processed/sentiment/resumoSentimentosProbabilidade.json"
+      ],
+      "commands": [
+        {
+          "name": "generate scalar daily sentiment",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/news/cleaned_news.csv",
+            "outputs/llm_tanh/checkpoint_completo.pth"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_sentiment_inference",
+            "--config",
+            "configs/datasets/sentiment/soybean_daily_sentiment.yaml",
+            "--mode",
+            "tanh"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "generate probabilistic daily sentiment",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/news/cleaned_news.csv",
+            "outputs/llm_probabilidade/complete_checkpoint.pth"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_sentiment_inference",
+            "--config",
+            "configs/datasets/sentiment/soybean_daily_sentiment.yaml",
+            "--mode",
+            "probability"
+          ],
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "id": "forecasting_dataset_construction",
+      "name": "Forecasting Dataset Construction",
+      "run_after": [
+        "sentiment_inference"
+      ],
+      "artifact_dependencies": [
+        "time_series_processing",
+        "sentiment_inference"
+      ],
+      "tasks": [
+        "align sentiment features with time series",
+        "generate forecasting windows",
+        "create final forecasting datasets"
+      ],
+      "expected_outputs": [
+        "data/processed/forecasting/manifest.json",
+        "data/processed/forecasting/lstm_baseline/train_inputs.npy",
+        "data/processed/forecasting/lstm_baseline/train_targets.npy",
+        "data/processed/forecasting/lstm_baseline/train_frame.csv",
+        "data/processed/forecasting/lstm_baseline/validation_inputs.npy",
+        "data/processed/forecasting/lstm_baseline/validation_targets.npy",
+        "data/processed/forecasting/lstm_baseline/validation_frame.csv",
+        "data/processed/forecasting/lstm_baseline/test_inputs.npy",
+        "data/processed/forecasting/lstm_baseline/test_targets.npy",
+        "data/processed/forecasting/lstm_baseline/test_frame.csv",
+        "data/processed/forecasting/lstm_baseline/normalizador.json",
+        "data/processed/forecasting/lstm_baseline/manifest.json",
+        "data/processed/forecasting/lstm_llm_tanh/train_inputs.npy",
+        "data/processed/forecasting/lstm_llm_tanh/train_targets.npy",
+        "data/processed/forecasting/lstm_llm_tanh/train_frame.csv",
+        "data/processed/forecasting/lstm_llm_tanh/train_features.npy",
+        "data/processed/forecasting/lstm_llm_tanh/validation_inputs.npy",
+        "data/processed/forecasting/lstm_llm_tanh/validation_targets.npy",
+        "data/processed/forecasting/lstm_llm_tanh/validation_frame.csv",
+        "data/processed/forecasting/lstm_llm_tanh/validation_features.npy",
+        "data/processed/forecasting/lstm_llm_tanh/test_inputs.npy",
+        "data/processed/forecasting/lstm_llm_tanh/test_targets.npy",
+        "data/processed/forecasting/lstm_llm_tanh/test_frame.csv",
+        "data/processed/forecasting/lstm_llm_tanh/test_features.npy",
+        "data/processed/forecasting/lstm_llm_tanh/normalizador.json",
+        "data/processed/forecasting/lstm_llm_tanh/manifest.json",
+        "data/processed/forecasting/lstm_llm_prob/train_inputs.npy",
+        "data/processed/forecasting/lstm_llm_prob/train_targets.npy",
+        "data/processed/forecasting/lstm_llm_prob/train_frame.csv",
+        "data/processed/forecasting/lstm_llm_prob/train_features.npy",
+        "data/processed/forecasting/lstm_llm_prob/validation_inputs.npy",
+        "data/processed/forecasting/lstm_llm_prob/validation_targets.npy",
+        "data/processed/forecasting/lstm_llm_prob/validation_frame.csv",
+        "data/processed/forecasting/lstm_llm_prob/validation_features.npy",
+        "data/processed/forecasting/lstm_llm_prob/test_inputs.npy",
+        "data/processed/forecasting/lstm_llm_prob/test_targets.npy",
+        "data/processed/forecasting/lstm_llm_prob/test_frame.csv",
+        "data/processed/forecasting/lstm_llm_prob/test_features.npy",
+        "data/processed/forecasting/lstm_llm_prob/normalizador.json",
+        "data/processed/forecasting/lstm_llm_prob/manifest.json"
+      ],
+      "commands": [
+        {
+          "name": "build forecasting dataset files",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/sentiment/tanh_sentiments.csv",
+            "data/processed/sentiment/probability_sentiments.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_forecasting_dataset",
+            "--config",
+            "configs/datasets/forecasting/soybean_forecasting.yaml"
+          ],
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "order": 7,
+      "id": "lstm_optimization",
+      "name": "LSTM Optimization",
+      "run_after": [
+        "forecasting_dataset_construction"
+      ],
+      "artifact_dependencies": [
+        "forecasting_dataset_construction"
+      ],
+      "tasks": [
+        "execute Optuna optimization",
+        "optimize forecasting architectures",
+        "save studies and checkpoints"
+      ],
+      "expected_outputs": [
+        "outputs/optimization/lstm/lstm_optimization_results.json",
+        "outputs/optimization/lstm/manifesto_otimizacao_lstm.json",
+        "outputs/optimization/lstm/lstm_llm_tanh_optimization_results.json",
+        "outputs/optimization/lstm/manifesto_otimizacao_lstm_tanh.json",
+        "outputs/optimization/lstm/lstm_llm_probability_optimization_results.json",
+        "outputs/optimization/lstm/manifesto_otimizacao_lstm_probabilidade.json"
+      ],
+      "commands": [
+        {
+          "name": "optimize baseline lstm",
+          "required_inputs": [
+            "data/processed/prices/prices.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_lstm_optimization",
+            "--config",
+            "configs/optimization/lstm_bayesian.yaml",
+            "--profile",
+            "price"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "optimize scalar-feature lstm",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/sentiment/tanh_sentiments.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_lstm_optimization",
+            "--config",
+            "configs/optimization/lstm_bayesian.yaml",
+            "--profile",
+            "tanh"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "optimize probability-feature lstm",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/sentiment/probability_sentiments.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_lstm_optimization",
+            "--config",
+            "configs/optimization/lstm_bayesian.yaml",
+            "--profile",
+            "probability"
+          ],
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "order": 8,
+      "id": "final_model_training",
+      "name": "Final Model Training",
+      "run_after": [
+        "lstm_optimization"
+      ],
+      "artifact_dependencies": [
+        "forecasting_dataset_construction",
+        "lstm_optimization"
+      ],
+      "tasks": [
+        "train selected architectures",
+        "generate forecasts",
+        "save predictions"
+      ],
+      "expected_outputs": [
+        "outputs/lstm_baseline/modelo_lstm_final.pth",
+        "outputs/lstm_baseline/checkpoint_completo.pth",
+        "outputs/lstm_baseline/normalizador.pkl",
+        "outputs/lstm_baseline/resultados_finais.json",
+        "outputs/lstm_baseline/previsoes_teste.csv",
+        "outputs/lstm_baseline/resultados_treinamento.png",
+        "outputs/lstm_baseline/manifesto_treinamento_lstm.json",
+        "outputs/lstm_llm_tanh/modelo_lstm_llm_tanh_final.pth",
+        "outputs/lstm_llm_tanh/checkpoint_completo.pth",
+        "outputs/lstm_llm_tanh/normalizador.pkl",
+        "outputs/lstm_llm_tanh/resultados_finais.json",
+        "outputs/lstm_llm_tanh/previsoes_teste.csv",
+        "outputs/lstm_llm_tanh/resultados_treinamento.png",
+        "outputs/lstm_llm_tanh/manifesto_treinamento_lstm_tanh.json",
+        "outputs/lstm_llm_prob/modelo_lstm_llm_probabilidade_final.pth",
+        "outputs/lstm_llm_prob/checkpoint_completo.pth",
+        "outputs/lstm_llm_prob/normalizador.pkl",
+        "outputs/lstm_llm_prob/resultados_finais.json",
+        "outputs/lstm_llm_prob/previsoes_teste.csv",
+        "outputs/lstm_llm_prob/resultados_treinamento.png",
+        "outputs/lstm_llm_prob/manifesto_treinamento_lstm_probabilidade.json",
+        "outputs/lstm_llm_tanh_e2e/modelo_completo.pth",
+        "outputs/lstm_llm_tanh_e2e/checkpoint_completo.pth",
+        "outputs/lstm_llm_tanh_e2e/normalizador.pkl",
+        "outputs/lstm_llm_tanh_e2e/resultados_finais.json",
+        "outputs/lstm_llm_tanh_e2e/previsoes_teste.csv",
+        "outputs/lstm_llm_tanh_e2e/resultados_treinamento.png",
+        "outputs/lstm_llm_tanh_e2e/manifesto_treinamento_lstm_llm_tanh.json",
+        "outputs/lstm_llm_prob_e2e/modelo_completo.pth",
+        "outputs/lstm_llm_prob_e2e/checkpoint_completo.pth",
+        "outputs/lstm_llm_prob_e2e/normalizador.pkl",
+        "outputs/lstm_llm_prob_e2e/resultados_finais.json",
+        "outputs/lstm_llm_prob_e2e/previsoes_teste.csv",
+        "outputs/lstm_llm_prob_e2e/resultados_treinamento.png",
+        "outputs/lstm_llm_prob_e2e/manifesto_treinamento_lstm_llm_probabilidade.json"
+      ],
+      "commands": [
+        {
+          "name": "train baseline lstm",
+          "required_inputs": [
+            "data/processed/forecasting/lstm_baseline/train_inputs.npy",
+            "data/processed/forecasting/lstm_baseline/train_targets.npy",
+            "data/processed/forecasting/lstm_baseline/validation_inputs.npy",
+            "data/processed/forecasting/lstm_baseline/validation_targets.npy",
+            "data/processed/forecasting/lstm_baseline/test_inputs.npy",
+            "data/processed/forecasting/lstm_baseline/test_targets.npy",
+            "data/processed/forecasting/lstm_baseline/normalizador.json",
+            "data/processed/forecasting/lstm_baseline/manifest.json"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_forecasting_training",
+            "--config",
+            "configs/lstm/lstm_baseline.yaml"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "train scalar-feature lstm",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/sentiment/tanh_sentiments.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_forecasting_training",
+            "--config",
+            "configs/lstm/lstm_llm_tanh.yaml"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "train probability-feature lstm",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/sentiment/probability_sentiments.csv"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_forecasting_training",
+            "--config",
+            "configs/lstm/lstm_llm_prob.yaml"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "train scalar joint lstm llm",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/news/cleaned_news.csv",
+            "outputs/llm_tanh/checkpoint_completo.pth",
+            "outputs/lstm_llm_tanh/checkpoint_completo.pth"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_joint_forecasting_training",
+            "--config",
+            "configs/lstm/lstm_llm_tanh_e2e.yaml"
+          ],
+          "enabled": false
+        },
+        {
+          "name": "train probability joint lstm llm",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "data/processed/news/cleaned_news.csv",
+            "outputs/llm_probabilidade/complete_checkpoint.pth",
+            "outputs/lstm_llm_prob/checkpoint_completo.pth"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_joint_forecasting_training",
+            "--config",
+            "configs/lstm/lstm_llm_prob_e2e.yaml"
+          ],
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "order": 9,
+      "id": "statistical_evaluation",
+      "name": "Statistical Evaluation",
+      "run_after": [
+        "final_model_training"
+      ],
+      "artifact_dependencies": [
+        "final_model_training"
+      ],
+      "tasks": [
+        "MSE",
+        "MAE",
+        "MAPE",
+        "MCS"
+      ],
+      "expected_outputs": [
+        "outputs/evaluation/statistical/erros_quadrados.csv",
+        "outputs/evaluation/statistical/erros_alta_variacao.csv",
+        "outputs/evaluation/statistical/erros_piores_dias.csv",
+        "outputs/evaluation/statistical/previsoes_alinhadas.csv",
+        "outputs/evaluation/statistical/resumos_modelos.csv",
+        "outputs/evaluation/statistical/resultados_mcs.json",
+        "outputs/evaluation/statistical/manifesto_avaliacao_estatistica.json"
+      ],
+      "commands": [
+        {
+          "name": "evaluate forecasting checkpoints",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "outputs/lstm_baseline/checkpoint_completo.pth",
+            "outputs/lstm_llm_tanh/checkpoint_completo.pth",
+            "outputs/lstm_llm_prob/checkpoint_completo.pth",
+            "outputs/lstm_llm_tanh_e2e/checkpoint_completo.pth",
+            "outputs/lstm_llm_prob_e2e/checkpoint_completo.pth"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_statistical_evaluation",
+            "--config",
+            "configs/evaluation/statistical_tests.yaml"
+          ],
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "order": 10,
+      "id": "economic_evaluation",
+      "name": "Economic Evaluation",
+      "run_after": [
+        "statistical_evaluation"
+      ],
+      "artifact_dependencies": [
+        "final_model_training"
+      ],
+      "tasks": [
+        "cumulative returns",
+        "Sharpe ratio",
+        "maximum drawdown",
+        "paired block bootstrap"
+      ],
+      "expected_outputs": [
+        "outputs/evaluation/economic/sinais.csv",
+        "outputs/evaluation/economic/retornos_modelos.csv",
+        "outputs/evaluation/economic/resultados_bootstrap.json",
+        "outputs/evaluation/economic/diferencas_bootstrap.csv",
+        "outputs/evaluation/economic/manifesto_avaliacao_economica.json"
+      ],
+      "commands": [
+        {
+          "name": "evaluate economic forecasting signals",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "outputs/lstm_baseline/checkpoint_completo.pth",
+            "outputs/lstm_llm_tanh/checkpoint_completo.pth",
+            "outputs/lstm_llm_prob/checkpoint_completo.pth",
+            "outputs/lstm_llm_tanh_e2e/checkpoint_completo.pth",
+            "outputs/lstm_llm_prob_e2e/checkpoint_completo.pth"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_economic_evaluation",
+            "--config",
+            "configs/evaluation/economic_returns.yaml"
+          ],
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "order": 11,
+      "id": "benchmarking_reporting",
+      "name": "Benchmarking and Reporting",
+      "run_after": [
+        "economic_evaluation"
+      ],
+      "artifact_dependencies": [
+        "statistical_evaluation",
+        "economic_evaluation"
+      ],
+      "tasks": [
+        "compare all architectures",
+        "generate tables",
+        "generate figures",
+        "generate publication artifacts"
+      ],
+      "expected_outputs": [
+        "outputs/reports/metricas_modelos.csv",
+        "outputs/reports/p_valores_mcs.csv",
+        "outputs/reports/resultados_economicos.csv",
+        "outputs/reports/resumos_estatisticos.csv",
+        "outputs/reports/previsoes_alinhadas.csv",
+        "outputs/reports/comparacao_previsoes.png",
+        "outputs/reports/tabelas/metricas_modelos.tex",
+        "outputs/reports/tabelas/p_valores_mcs.tex",
+        "outputs/reports/tabelas/resultados_economicos.tex",
+        "outputs/reports/tabelas/resumos_estatisticos.tex",
+        "outputs/reports/resumo_relatorio.md",
+        "outputs/reports/manifest.json"
+      ],
+      "commands": [
+        {
+          "name": "assemble forecasting report",
+          "required_inputs": [
+            "data/processed/prices/prices.csv",
+            "outputs/evaluation/statistical/resultados_mcs.json",
+            "outputs/evaluation/statistical/resumos_modelos.csv",
+            "outputs/evaluation/economic/resultados_bootstrap.json",
+            "outputs/lstm_baseline/checkpoint_completo.pth",
+            "outputs/lstm_baseline/resultados_finais.json",
+            "outputs/lstm_llm_tanh/checkpoint_completo.pth",
+            "outputs/lstm_llm_tanh/resultados_finais.json",
+            "outputs/lstm_llm_prob/checkpoint_completo.pth",
+            "outputs/lstm_llm_prob/resultados_finais.json",
+            "outputs/lstm_llm_tanh_e2e/checkpoint_completo.pth",
+            "outputs/lstm_llm_tanh_e2e/resultados_finais.json",
+            "outputs/lstm_llm_prob_e2e/checkpoint_completo.pth",
+            "outputs/lstm_llm_prob_e2e/resultados_finais.json"
+          ],
+          "command": [
+            "python",
+            "-m",
+            "src.scripts.run_reporting",
+            "--config",
+            "configs/reports/forecasting_report.yaml"
+          ],
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

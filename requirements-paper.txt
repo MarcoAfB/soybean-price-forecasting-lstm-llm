@@ -1,0 +1,15 @@
+# Versions recorded for the published Google Colab experiment (Python 3.12.12).
+pandas==2.2.2
+numpy==2.0.2
+torch==2.10.0
+matplotlib==3.10.0
+arch==8.0.0
+optuna==4.7.0
+scipy==1.16.3
+transformers==5.0.0
+scikit-learn==1.6.1
+beautifulsoup4==4.14.3
+requests==2.32.4
+
+# Repository runtime dependency; its version was not reported in the article.
+PyYAML==6.0.3

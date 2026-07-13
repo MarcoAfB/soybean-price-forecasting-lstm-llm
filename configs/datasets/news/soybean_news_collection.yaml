@@ -1,0 +1,18 @@
+delay_seconds: 0.5
+retry_count: 3
+retry_delay_seconds: 2.0
+summary_path: "data/raw/news/resumoColetaNoticias.json"
+
+sources:
+  - name: "noticias_agricolas"
+    start_page: 2
+    end_page: 10
+    output_path: "data/raw/news/noticias_agricolas_news.csv"
+  - name: "canal_rural"
+    start_page: 2
+    end_page: 10
+    output_path: "data/raw/news/canal_rural_news.csv"
+  - name: "globo_rural"
+    start_page: 2
+    end_page: 10
+    output_path: "data/raw/news/globo_rural_news.csv"

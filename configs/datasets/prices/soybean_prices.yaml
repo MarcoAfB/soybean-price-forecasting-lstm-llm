@@ -1,0 +1,51 @@
+{
+  "name": "soybean_prices",
+  "description": "Soybean price processing configuration for the forecasting dataset.",
+  "raw_sources": {
+    "external_soybean": {
+      "path": "data/raw/external_soybean_prices.csv",
+      "date_column": "Data",
+      "price_column": "Último",
+      "date_format": "%d.%m.%Y",
+      "decimal_separator": ",",
+      "thousands_separator": "."
+    },
+    "brazil_soybean": {
+      "path": "data/raw/brazil_soybean_prices.csv",
+      "date_column": "Data",
+      "price_column": "Último",
+      "date_format": "%d.%m.%Y",
+      "decimal_separator": ",",
+      "thousands_separator": null
+    },
+    "market_calendar": {
+      "path": "data/raw/market_calendar.csv",
+      "date_column": "Data",
+      "price_column": "Último",
+      "date_format": "%d.%m.%Y",
+      "decimal_separator": ",",
+      "thousands_separator": "."
+    }
+  },
+  "calendar_date_range": {
+    "start": "2012-06-12",
+    "end": "2025-07-19"
+  },
+  "splits": {
+    "training_size": 2281,
+    "validation_size": 490,
+    "test_size": 490,
+    "training_start": "2012-06-12",
+    "training_end": "2021-09-01",
+    "validation_start": "2021-09-02",
+    "validation_end": "2023-08-18",
+    "test_start": "2023-08-21",
+    "test_end": "2025-07-19"
+  },
+  "output": {
+    "path": "data/processed/prices/prices.csv",
+    "correlation_path": "data/processed/prices/correlacao_precos.json",
+    "date_column": "data",
+    "price_column": "preco"
+  }
+}

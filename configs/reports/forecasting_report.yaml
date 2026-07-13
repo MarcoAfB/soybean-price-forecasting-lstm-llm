@@ -1,0 +1,52 @@
+data:
+  price_data_path: "data/processed/prices/prices.csv"
+  test_size: 490
+  price_value_column: "preco"
+
+evaluation:
+  statistical_directory: "outputs/evaluation/statistical"
+  economic_directory: "outputs/evaluation/economic"
+
+models:
+  LSTM:
+    checkpoint_dir: "outputs/lstm_baseline"
+    checkpoint_filename: "checkpoint_completo.pth"
+    results_filename: "resultados_finais.json"
+    prediction_key: "predicoes"
+  LSTM_LLM_Tanh:
+    checkpoint_dir: "outputs/lstm_llm_tanh"
+    checkpoint_filename: "checkpoint_completo.pth"
+    results_filename: "resultados_finais.json"
+    prediction_key: "predicoes"
+  LSTM_LLM_Probabilidade:
+    checkpoint_dir: "outputs/lstm_llm_prob"
+    checkpoint_filename: "checkpoint_completo.pth"
+    results_filename: "resultados_finais.json"
+    prediction_key: "predicoes"
+  LSTM_LLM_Tanh_ETE:
+    checkpoint_dir: "outputs/lstm_llm_tanh_e2e"
+    checkpoint_filename: "checkpoint_completo.pth"
+    results_filename: "resultados_finais.json"
+    prediction_key: "predicoes"
+  LSTM_LLM_Probabilidade_ETE:
+    checkpoint_dir: "outputs/lstm_llm_prob_e2e"
+    checkpoint_filename: "checkpoint_completo.pth"
+    results_filename: "resultados_finais.json"
+    prediction_key: "predicoes"
+
+output:
+  directory: "outputs/reports"
+  model_metrics_filename: "metricas_modelos.csv"
+  mcs_filename: "p_valores_mcs.csv"
+  economic_filename: "resultados_economicos.csv"
+  statistical_summary_filename: "resumos_estatisticos.csv"
+  prediction_table_filename: "previsoes_alinhadas.csv"
+  write_prediction_table: true
+  write_latex_tables: true
+  latex_directory: "tabelas"
+  manifest_filename: "manifest.json"
+  summary_filename: "resumo_relatorio.md"
+  write_summary_page: true
+  prediction_plot:
+    enabled: true
+    filename: "comparacao_previsoes.png"

@@ -1,0 +1,54 @@
+model:
+  name: "lstm_llm_prob"
+  type: "lstm"
+  input_size: 4  # price + prob_neg + prob_neu + prob_pos
+  hidden_layer_sizes: [1024]
+  num_layers_per_block: 1
+  dropout_rate: 0.392
+  bidirectional: true
+
+training:
+  optimizer: "RMSprop"
+  learning_rate: 1.07e-03
+  weight_decay: 3.06e-05
+  use_scheduler: false
+  scheduler_name: null
+  scheduler_params: {}
+  num_warmup_epochs: 0
+  batch_size: 4
+  num_epochs: 100
+  patience: 10
+  gradient_clip_norm: 1.0
+
+data:
+  window_size: 5
+  test_size: 490
+  validation_size: 490
+  price_data_path: "data/processed/prices/prices.csv"
+  price_date_column: "data"
+  price_value_column: "preco"
+  date_format: "%Y-%m-%d"
+
+sentiment:
+  type: "probabilistic"
+  sentiments_csv_path: "data/processed/sentiment/probability_sentiments.csv"
+  probability_columns: ["prob_neg", "prob_neu", "prob_pos"]
+  neutral_probabilities: [0.33, 0.34, 0.33]
+  llm_checkpoint_path: "outputs/llm_probabilidade/checkpoint_completo.pth"
+  max_token_length: 512
+  news_batch_size: 8
+  max_news_per_day: 20
+
+seed: 42
+
+output:
+  directory: "outputs/lstm_llm_prob"
+  checkpoint_filename: "checkpoint_completo.pth"
+  model_filename: "modelo_lstm_llm_probabilidade_final.pth"
+  scaler_filename: "normalizador.pkl"
+  results_filename: "resultados_finais.json"
+  plot_filename: "resultados_treinamento.png"
+
+device:
+  cudnn_deterministic: false
+  cudnn_benchmark: true
